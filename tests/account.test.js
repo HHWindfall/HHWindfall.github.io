@@ -39,3 +39,10 @@ test('the board gives equal heights the same place and marks the player', () => 
 test('nobody is signed in where nothing is stored', () => {
   assert.equal(currentAccount(), null);
 });
+
+test('one new account per device per day', async () => {
+  const { mayMakeAccount } = await import('../src/account.js');
+  assert.equal(mayMakeAccount(null, '2026-12-14'), true);
+  assert.equal(mayMakeAccount('2026-12-13', '2026-12-14'), true);
+  assert.equal(mayMakeAccount('2026-12-14', '2026-12-14'), false);
+});

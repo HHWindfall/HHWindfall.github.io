@@ -4,6 +4,7 @@
 export const BASE = 'https://rlmfgxmyfsxcquutdssn.supabase.co';
 export const KEY = 'sb_publishable_anmV2P7f1o0D4puUToDfAA_kcbzQqBa';
 const STORE = 'windfall:account:v1';
+const MADE = 'windfall:made:v1'; // the date an account was last made on this device
 export const MAX_USERNAME = 16;
 export const MIN_PASSWORD = 8;
 export const BOARD_SIZE = 50;
@@ -134,17 +135,33 @@ export async function signIn(username, password) {
   return { account: currentAccount() };
 }
 
+const localDay = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** Whether this device may make an account today: one new account per device per day. Pure. */
+export function mayMakeAccount(lastMadeDay, today = localDay()) {
+  return lastMadeDay !== today;
+}
+
+function lastMade() {
+  try { return localStorage.getItem(MADE); } catch { return null; }
+}
+
 /** Makes an account, then signs in. Resolves to { account } or { error }. */
 export async function createAccount(username, password) {
   const name = String(username ?? '').trim();
   const problem = usernameProblem(name) || passwordProblem(password);
   if (problem) return { error: problem };
+  if (!mayMakeAccount(lastMade())) {
+    return { error: 'An account was already made on this device today. Sign in to it, or try again tomorrow.' };
+  }
   const reply = await call('/functions/v1/signup', { method: 'POST', body: { username: name, password } });
   if (reply.status === 0) return { error: OFFLINE };
   if (reply.status === 409) return { error: 'That username is taken. Pick another, or sign in if it is yours.' };
   if (reply.data?.error === 'blocked_username') return { error: 'That username is not allowed. Pick another.' };
   if (reply.status === 429) return { error: 'Too many new accounts from this network right now. Try again later.' };
   if (!reply.ok) return { error: 'The account could not be made. Try again in a minute.' };
+  try { localStorage.setItem(MADE, localDay()); } catch { /* no storage: the limit cannot be kept here */ }
   return signIn(name, password);
 }
 
