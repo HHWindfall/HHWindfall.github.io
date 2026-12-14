@@ -44,6 +44,7 @@ function editDistance(a, b) {
 // Longer words leave more room for misspelling. Under four letters, only exact counts.
 const allowedEdits = (length) => (length < 4 ? 0 : length < 9 ? 1 : 2);
 const MAX_TOTAL_EDITS = 3;
+const ABBREVIATION = 5; // the score of an abbreviation match: behind every kind of spelling match
 const squash = (s) => s.replaceAll(' ', '');
 const digits = (s) => s.replace(/\D/g, '');
 const FILLER = new Set(['and', 'of', 'the', 'a', 'an']);
@@ -79,7 +80,35 @@ function closeness(key, spelling) {
   if (a.length >= 4 && a.length >= b.length * 0.6 && typed.length
     && typed.every((w) => have.has(w))) return 3.5;
 
+  // A close abbreviation: "chem" for Chemistry, "stats" for Statistics, "lss" for
+  // Learning Support Specialist. Ranked last, so a real spelling always beats it.
+  if (isAbbreviation(typed, words(spelling))) return ABBREVIATION;
+
   return Infinity;
+}
+
+/** Whether one typed word is a shortening of a full word: its start, or its letters in order. */
+function shortens(short, full, least = 3) {
+  if (short === full) return true;
+  if (short.length < least || short.length >= full.length || short[0] !== full[0]) return false;
+  if (full.startsWith(short)) return true;
+  // Letters dropped from the middle ("govt", "mgmt"): needs four letters and 40% of the word.
+  if (short.length < 4 || short.length < full.length * 0.4) return false;
+  let at = 0;
+  for (const letter of full) if (letter === short[at]) at += 1;
+  return at === short.length;
+}
+
+function isAbbreviation(typedWords, answerWords) {
+  if (!typedWords.length || !answerWords.length) return false;
+  // Initials of a name with several words.
+  if (typedWords.length === 1 && answerWords.length >= 2
+    && typedWords[0] === answerWords.map((w) => w[0]).join('')) return true;
+  // Word for word, with at least one word shortened.
+  return typedWords.length === answerWords.length
+    // In a phrase a word can be cut to two letters ("phys ed"); alone it needs three.
+    && typedWords.every((w, i) => shortens(w, answerWords[i], typedWords.length > 1 ? 2 : 3))
+    && typedWords.some((w, i) => w !== answerWords[i]);
 }
 
 /**
@@ -101,5 +130,14 @@ export function matchAnswer(typed, answers) {
   const best = Math.min(...scores);
   if (best === Infinity) return null;
   const winners = answers.filter((_, i) => scores[i] === best);
-  return winners.length === 1 ? winners[0] : null;
+  if (winners.length !== 1) return null;
+  // An abbreviation does not count when what was typed is a whole word of another answer
+  // ("rock" shortens Rocketry, but is also the first word of "rock climbing").
+  if (best === ABBREVIATION) {
+    const typed = words(key);
+    const elsewhere = answers.some((a, i) => a !== winners[0]
+      && spellings[i].some((sp) => { const have = new Set(words(sp)); return typed.every((w) => have.has(w)); }));
+    if (elsewhere) return null;
+  }
+  return winners[0];
 }

@@ -85,3 +85,31 @@ test('exact beats fuzzy, and an ambiguous fuzzy match is no match', () => {
 test('normalize strips accents', () => {
   assert.equal(normalize('Café'), 'cafe');
 });
+
+test('accepts close abbreviations, but never over a real spelling or when two answers fit', () => {
+  const board = [
+    { answer: 'Chemistry', share: 30 }, { answer: 'Biology', share: 35 },
+    { answer: 'Statistics', share: 5 }, { answer: 'Learning Support Specialist', share: 6 },
+    { answer: 'Physics', share: 20 }, { answer: 'Physical Education', share: 4 },
+    { answer: 'Engineering Club', share: 7 }, { answer: 'Art', share: 9 },
+  ];
+  const says = (t) => matchAnswer(t, board)?.answer ?? null;
+  assert.equal(says('chem'), 'Chemistry');
+  assert.equal(says('bio'), 'Biology');
+  assert.equal(says('stats'), 'Statistics');
+  assert.equal(says('lss'), 'Learning Support Specialist');
+  assert.equal(says('learning supp spec'), 'Learning Support Specialist');
+  assert.equal(says('eng club'), 'Engineering Club');
+  assert.equal(says('phys ed'), 'Physical Education');
+  assert.equal(says('phys'), 'Physics');   // one word can only shorten the one-word answer
+  assert.equal(says('ch'), null);          // two letters is not enough
+  assert.equal(says('c'), null);
+  assert.equal(says('cat'), null);
+  assert.equal(says('artichoke'), null);   // longer than the answer is not an abbreviation
+  const twins = [{ answer: 'Calculus AB', share: 5 }, { answer: 'Calculus BC', share: 4 }, { answer: 'Calculus', share: 9 }];
+  assert.equal(matchAnswer('calc', twins).answer, 'Calculus');
+  assert.equal(matchAnswer('calc bc', twins).answer, 'Calculus BC');
+  const tie = [{ answer: 'Computer Science', share: 5 }, { answer: 'Computer Systems', share: 4 }];
+  assert.equal(matchAnswer('comp s', tie), null);
+  assert.equal(matchAnswer('cs', tie), null);
+});
