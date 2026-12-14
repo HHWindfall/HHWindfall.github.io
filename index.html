@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windfall</title>
+  <meta name="description" content="A daily climbing game about Holland Hall. Student-made and unofficial.">
+  <meta name="theme-color" content="#0A0E2A">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;700&family=Jersey+10&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <!-- The tower is drawn by src/tower.js. Everything it shows is also said in the panel. -->
+    <aside id="tower" class="tower" aria-hidden="true"></aside>
+
+    <main class="panel">
+      <div id="screen" class="screen"></div>
+      <noscript><p>Windfall needs JavaScript turned on to play.</p></noscript>
+    </main>
+  </div>
+
+  <p id="announce" class="sr-only" aria-live="polite"></p>
+
+  <footer class="foot">
+    <p>Windfall is made by a student. It is unofficial and not run by Holland Hall.</p>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
