@@ -643,3 +643,10 @@ td.num { font-family: var(--display); font-weight: 600; }
 .board .you { color: var(--mute); font-weight: 400; }
 .board .btn { display: block; margin: 0.5rem auto 0; }
 .board .rows th:first-child, .board .rows td:first-child { width: 3.5rem; text-align: left; padding-right: 0.75rem; }
+
+/* Closed over the break (src/boot.js) */
+.offline .tower { display: none; }
+.offline .page { grid-template-columns: minmax(0, 34rem); align-content: center; }
+.offline .panel { text-align: center; }
+.offline-title { font-family: 'Jersey 10', sans-serif; font-size: clamp(2.6rem, 9vw, 4.5rem); line-height: 1; margin: 0 0 1rem; }
+.offline-note { font-size: 1.15rem; line-height: 1.5; margin: 0; }
